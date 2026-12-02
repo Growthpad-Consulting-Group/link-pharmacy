@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { callKw, isOdooConfigured, odooConfig } from "./odoo";
 
 export type Product = {
@@ -8,7 +9,7 @@ export type Product = {
   description: string;
   price: number;
   currency: string;
-  stock: number; // units available (qty_available in Odoo)
+  stock: number; // units available to sell (free_qty in Odoo)
   category: string;
   imageUrl: string | null; // first photo, used on cards
   imageUrls: string[]; // every photo, used in the product gallery
@@ -44,11 +45,21 @@ type OdooProductRow = {
   name: string;
   list_price: number;
   default_code: string | false;
-  qty_available: number;
+  free_qty: number;
   categ_id: [number, string] | false;
   description_sale: string | false;
   product_tmpl_id: [number, string];
+  write_date: string;
 };
+
+const ODOO_PAGE_SIZE = 200;
+/** Cache tag for the Odoo catalog. Revalidated after each order so stock figures catch up. */
+export const CATALOG_TAG = "odoo-catalog";
+
+/** Product photos are proxied through our server (see /api/product-image) so Odoo records need not be public. */
+function imageUrl(kind: "product" | "extra", id: number, version: string): string {
+  return `/api/product-image/${kind}/${id}?v=${encodeURIComponent(version)}`;
+}
 
 async function fetchFromOdoo(ids?: number[]): Promise<Product[]> {
   const domain: unknown[] = [
@@ -57,36 +68,48 @@ async function fetchFromOdoo(ids?: number[]): Promise<Product[]> {
   ];
   if (ids?.length) domain.push(["id", "in", ids]);
 
-  const rows = await callKw<OdooProductRow[]>("product.product", "search_read", [domain], {
-    fields: [
-      "name",
-      "list_price",
-      "default_code",
-      "qty_available",
-      "categ_id",
-      "description_sale",
-      "product_tmpl_id",
-    ],
-    limit: 200,
-    order: "name asc",
-  });
+  // Read in pages so a large catalog is not cut off.
+  const rows: OdooProductRow[] = [];
+  for (let offset = 0; ; offset += ODOO_PAGE_SIZE) {
+    const page = await callKw<OdooProductRow[]>("product.product", "search_read", [domain], {
+      fields: [
+        "name",
+        "list_price",
+        "default_code",
+        // free_qty = on hand minus stock already reserved for other orders, across internal locations.
+        "free_qty",
+        "categ_id",
+        "description_sale",
+        "product_tmpl_id",
+        "write_date",
+      ],
+      limit: ODOO_PAGE_SIZE,
+      offset,
+      order: "name asc, id asc",
+    });
+    rows.push(...page);
+    if (page.length < ODOO_PAGE_SIZE) break;
+  }
 
   // Extra photos live on product.image, linked to the product template.
   const tmplIds = [...new Set(rows.map((r) => r.product_tmpl_id[0]))];
   const extraRows = tmplIds.length
-    ? await callKw<{ id: number; product_tmpl_id: [number, string] }[]>("product.image", "search_read", [[["product_tmpl_id", "in", tmplIds]]], {
-        fields: ["id", "product_tmpl_id"],
-        order: "sequence asc",
-      })
+    ? await callKw<{ id: number; product_tmpl_id: [number, string]; write_date: string }[]>(
+        "product.image",
+        "search_read",
+        [[["product_tmpl_id", "in", tmplIds]]],
+        { fields: ["id", "product_tmpl_id", "write_date"], order: "sequence asc, id asc" },
+      )
     : [];
   const extrasByTmpl = new Map<number, string[]>();
   for (const e of extraRows) {
     const key = e.product_tmpl_id[0];
-    extrasByTmpl.set(key, [...(extrasByTmpl.get(key) ?? []), `${odooConfig.url}/web/image/product.image/${e.id}/image_1024`]);
+    extrasByTmpl.set(key, [...(extrasByTmpl.get(key) ?? []), imageUrl("extra", e.id, e.write_date)]);
   }
 
   return rows.map((row) => {
     const categoryPath = row.categ_id ? row.categ_id[1] : "Uncategorized";
+    const mainImage = imageUrl("product", row.id, row.write_date);
     return {
       id: row.id,
       slug: makeSlug(row.name, row.id),
@@ -94,19 +117,21 @@ async function fetchFromOdoo(ids?: number[]): Promise<Product[]> {
       description: row.description_sale || "",
       price: row.list_price,
       currency: odooConfig.currency,
-      stock: Math.max(0, Math.floor(row.qty_available ?? 0)),
+      stock: Math.max(0, Math.floor(row.free_qty ?? 0)),
       category: categoryPath.split(" / ").pop() ?? categoryPath,
-      // Odoo serves product images from /web/image. The record must be readable by the public.
-      imageUrl: `${odooConfig.url}/web/image/product.product/${row.id}/image_1024`,
-      imageUrls: [
-        `${odooConfig.url}/web/image/product.product/${row.id}/image_1024`,
-        ...(extrasByTmpl.get(row.product_tmpl_id[0]) ?? []),
-      ],
+      imageUrl: mainImage,
+      imageUrls: [mainImage, ...(extrasByTmpl.get(row.product_tmpl_id[0]) ?? [])],
       sku: row.default_code || null,
       brand: null, // set from your Odoo brand field when one is configured
     };
   });
 }
+
+/** The full catalog, cached briefly so browsing does not call Odoo on every page view. */
+const fetchCatalogCached = unstable_cache(() => fetchFromOdoo(), ["odoo-catalog"], {
+  tags: [CATALOG_TAG],
+  revalidate: 60,
+});
 
 /* ----------------------------- Demo source ----------------------------- */
 
@@ -146,9 +171,16 @@ function fetchDemo(ids?: number[]): Product[] {
 
 /* ----------------------------- Public API ----------------------------- */
 
-/** Fetch products, optionally limited to specific ids. Used for listing and for server-side price/stock checks. */
-export async function getProducts(ids?: number[]): Promise<Product[]> {
-  return isDemoMode ? fetchDemo(ids) : fetchFromOdoo(ids);
+/**
+ * Fetch products, optionally limited to specific ids.
+ * Browsing reads a catalog cached for up to 60 seconds. Pass { live: true } for checkout, where price and
+ * stock must come straight from Odoo.
+ */
+export async function getProducts(ids?: number[], { live = false }: { live?: boolean } = {}): Promise<Product[]> {
+  if (isDemoMode) return fetchDemo(ids);
+  if (live) return fetchFromOdoo(ids);
+  const all = await fetchCatalogCached();
+  return ids?.length ? all.filter((p) => ids.includes(p.id)) : all;
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

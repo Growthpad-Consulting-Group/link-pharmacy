@@ -107,6 +107,12 @@ export function BranchList({ branches }: { branches: Branch[] }) {
                   <Icon icon="lucide:phone" className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   <a href={`tel:${b.phone.replace(/\s/g, "")}`} className="hover:underline">{b.phone}</a>
                 </p>
+                {b.email && (
+                  <p className="flex items-center gap-2 break-all">
+                    <Icon icon="lucide:mail" className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+                    <a href={`mailto:${b.email}`} className="hover:underline">{b.email}</a>
+                  </p>
+                )}
               </div>
 
               <div className="mt-auto flex flex-wrap gap-3 pt-2">

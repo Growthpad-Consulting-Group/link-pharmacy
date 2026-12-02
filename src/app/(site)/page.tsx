@@ -6,6 +6,10 @@ import { ProductSlider } from "@/components/product-slider";
 import { CATEGORY_TILES } from "@/lib/categories";
 import { Reveal } from "@/components/reveal";
 import { HeroMotion } from "@/components/hero-motion";
+import { connection } from "next/server";
+import { UpcomingEventsSpotlight, type SpotlightEvent } from "@/components/upcoming-events-spotlight";
+import { listUpcomingEvents } from "@/lib/content/store";
+import { todayIso } from "@/lib/events";
 
 
 const MEDICLINIC_IMAGE = "/consultation-image.webp";
@@ -13,7 +17,13 @@ const MEDICLINIC_IMAGE = "/consultation-image.webp";
 const INSURERS = ["Aetna", "Bupa", "Cigna", "Continuum", "Discovery"];
 
 export default async function HomePage() {
-  const products = await getProducts();
+  await connection(); // upcoming events change with the date and admin edits
+  const [products, upcoming] = await Promise.all([getProducts(), listUpcomingEvents()]);
+  const today = new Date(todayIso() + "T00:00:00").getTime();
+  const spotlight: SpotlightEvent[] = upcoming.slice(0, 4).map((e) => {
+    const days = Math.round((new Date(e.date + "T00:00:00").getTime() - today) / 86_400_000);
+    return { ...e, when: days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days` };
+  });
   const featured = products.filter((p) => p.stock > 0).slice(0, 4);
 
   return (
@@ -54,7 +64,8 @@ export default async function HomePage() {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-10">
-          <div className="mx-auto flex max-w-6xl flex-wrap gap-3 px-4 pb-4 sm:px-8">
+          <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-4 pb-4 sm:px-8">
+          <div className="flex flex-wrap gap-3">
             <Link
               href="/mediclinic"
               className="inline-flex h-16 items-center gap-3 rounded-md bg-ink px-4 text-white shadow-lg transition hover:bg-ink/85"
@@ -78,8 +89,17 @@ export default async function HomePage() {
               <Icon icon="lucide:arrow-right" className="h-5 w-5 shrink-0 text-ink" aria-hidden />
             </Link>
           </div>
+          <UpcomingEventsSpotlight events={spotlight} className="hidden lg:block" />
+          </div>
         </div>
       </section>
+
+      {/* Smaller screens: the hero has no room for the card, so it sits just below it. */}
+      {spotlight.length > 0 && (
+        <div className="-mt-12 flex justify-center lg:hidden">
+          <UpcomingEventsSpotlight events={spotlight} />
+        </div>
+      )}
 
       <section>
         <Reveal>

@@ -29,9 +29,9 @@ const FOOTER_COLUMNS = [
     title: "Mediclinic",
     links: [
       { label: "Clinic services", href: "/mediclinic" },
-      { label: "Find a clinic", href: "#" },
-      { label: "Appointments", href: "#" },
-      { label: "Insurance information", href: "#" },
+      { label: "Find a clinic", href: "/mediclinic" },
+      { label: "Appointments", href: "/mediclinic#appointment" },
+      { label: "Insurance information", href: "/customer-care" },
       { label: "Patient Portal", href: "/patient-portal" },
     ],
   },
@@ -39,10 +39,10 @@ const FOOTER_COLUMNS = [
     title: "About Link",
     links: [
       { label: "Health blog", href: "/blog" },
-      { label: "Company information", href: "#" },
-      { label: "Careers", href: "#" },
-      { label: "Become a supplier", href: "#" },
-      { label: "Social responsibility", href: "#" },
+      { label: "Company information", href: "/about" },
+      { label: "Careers", href: "/careers" },
+      { label: "Become a supplier", href: "/become-a-supplier" },
+      { label: "Social responsibility", href: "/social-responsibility" },
     ],
   },
 ];

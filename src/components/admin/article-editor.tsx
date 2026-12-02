@@ -134,8 +134,8 @@ function TagsField({ initial, error }: { initial: string[]; error?: string }) {
   );
 }
 
-/** The article's picture on the blog list and at the top of the article, chosen from the media library. */
-function CoverImageField({ initial, error }: { initial: string; error?: string }) {
+/** A cover picture chosen from the media library. Used by the article and event editors. */
+export function CoverImageField({ initial, error }: { initial: string; error?: string }) {
   const [image, setImage] = useState(initial);
   const [pickerOpen, setPickerOpen] = useState(false);
 

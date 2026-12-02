@@ -13,8 +13,7 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    // Product photos are served from your Odoo host (/web/image/...). If you switch from <img>
-    // to next/image, add your ODOO_URL hostname here.
+    // Odoo product photos are proxied through /api/product-image on this site, so no remote host is needed.
     remotePatterns: [],
   },
 };

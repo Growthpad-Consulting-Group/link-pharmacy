@@ -1,4 +1,5 @@
 import type { ObjectId } from "mongodb";
+import type { ApplicationStatus, EmploymentType, JobDepartment } from "@/lib/careers";
 
 // Plain types shared by server code and client components. Safe to import from either side.
 
@@ -179,7 +180,7 @@ export type ArticleTagDoc = {
 
 // ---- Admin notifications --------------------------------------------------
 
-export const NOTIFICATION_TYPES = ["prescription", "message", "appointment", "order", "subscriber"] as const;
+export const NOTIFICATION_TYPES = ["prescription", "message", "appointment", "order", "subscriber", "application"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type NotificationDoc = {
@@ -211,8 +212,64 @@ export type BranchDoc = {
   address: string;
   city: string;
   phone: string;
+  email?: string;
   hours: string;
   services: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type EventDoc = {
+  _id: string; // slug
+  title: string;
+  summary: string;
+  description: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:MM
+  endTime: string; // HH:MM or ""
+  location: string;
+  image: string;
+  featured: boolean;
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+// ---- Careers ------------------------------------------------------------
+// Job posts and the applications (with CVs) sent from the Careers page.
+
+export type JobDoc = {
+  _id: string; // slug
+  title: string;
+  department: JobDepartment;
+  location: string;
+  type: EmploymentType;
+  summary: string;
+  description: string;
+  requirements: string;
+  closingDate: string; // YYYY-MM-DD or ""
+  published: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type ApplicationDoc = {
+  _id: string; // random UUID
+  /** The job's slug, or "general" for an open CV submission. */
+  jobSlug: string;
+  /** Copied from the job when the application arrives, so it still reads correctly if the job is deleted. */
+  jobTitle: string;
+  name: string;
+  email: string;
+  phone: string;
+  coverLetter: string;
+  cvFileId: ObjectId;
+  cvName: string;
+  cvType: string;
+  cvSize: number;
+  status: ApplicationStatus;
+  /** Private notes for the hiring team. */
+  notes: string;
   createdAt: Date;
   updatedAt: Date;
 };

@@ -48,6 +48,7 @@ export function BranchEditor({ id }: { id?: string }) {
       address: String(form.get("address") ?? "").trim(),
       city: String(form.get("city") ?? "").trim(),
       phone: String(form.get("phone") ?? "").trim(),
+      email: String(form.get("email") ?? "").trim(),
       hours: String(form.get("hours") ?? "").trim(),
       services: form.getAll("services").map(String),
     };
@@ -130,6 +131,11 @@ export function BranchEditor({ id }: { id?: string }) {
               Phone
               <input name="phone" type="tel" defaultValue={branch?.phone ?? ""} required aria-invalid={Boolean(issues.phone)} className={inputClass} />
               <FieldError messages={issues.phone} />
+            </label>
+            <label className="block text-sm font-medium text-ink">
+              Email <span className="font-normal text-muted">(optional)</span>
+              <input name="email" type="email" defaultValue={branch?.email ?? ""} aria-invalid={Boolean(issues.email)} className={inputClass} />
+              <FieldError messages={issues.email} />
             </label>
             <label className="block text-sm font-medium text-ink sm:col-span-2">
               Opening hours

@@ -1,6 +1,7 @@
 import "server-only";
 import { callKw, isOdooConfigured, odooConfig } from "./odoo";
-import { getProducts } from "./catalog";
+import { revalidateTag } from "next/cache";
+import { CATALOG_TAG, getProducts } from "./catalog";
 
 export type Customer = {
   name: string;
@@ -27,7 +28,7 @@ export class OrderError extends Error {}
  * then creates a partner and a sales order in Odoo.
  */
 export async function placeOrder(customer: Customer, lines: OrderLineInput[]): Promise<PlacedOrder> {
-  const products = await getProducts(lines.map((l) => l.productId));
+  const products = await getProducts(lines.map((l) => l.productId), { live: true });
   const byId = new Map(products.map((p) => [p.id, p]));
 
   const resolved = lines.map((line) => {
@@ -82,6 +83,9 @@ export async function placeOrder(customer: Customer, lines: OrderLineInput[]): P
   if (odooConfig.confirmOrders) {
     await callKw("sale.order", "action_confirm", [[orderId]]);
   }
+
+  // Stock has changed (reserved on confirmation), so let the cached catalog refresh on the next visit.
+  revalidateTag(CATALOG_TAG, "max");
 
   const [order] = await callKw<{ name: string; amount_total: number }[]>("sale.order", "read", [
     [orderId],

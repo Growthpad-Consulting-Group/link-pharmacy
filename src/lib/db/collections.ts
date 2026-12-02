@@ -4,6 +4,7 @@ import { getDb } from "./mongo";
 import type {
   AdminDoc,
   AppointmentDoc,
+  ApplicationDoc,
   ArticleDoc,
   ArticleCategoryDoc,
   ArticleTagDoc,
@@ -11,6 +12,8 @@ import type {
   NotificationDoc,
   BranchDoc,
   ContactMessageDoc,
+  EventDoc,
+  JobDoc,
   MediaDoc,
   OrderDoc,
   PatientDoc,
@@ -20,7 +23,7 @@ import type {
   SubscriberDoc,
 } from "./models";
 
-/** Typed handles to every collection. Call once per request. */
+/** Typed handles to every collection, including events, jobs and applications. Call once per request. */
 export async function collections() {
   const db = await getDb();
   return {
@@ -32,6 +35,9 @@ export async function collections() {
     rateLimits: db.collection<RateLimitDoc>("rate_limits"),
     articles: db.collection<ArticleDoc>("articles"),
     branches: db.collection<BranchDoc>("branches"),
+    events: db.collection<EventDoc>("events"),
+    jobs: db.collection<JobDoc>("jobs"),
+    applications: db.collection<ApplicationDoc>("applications"),
     subscribers: db.collection<SubscriberDoc>("subscribers"),
     contactMessages: db.collection<ContactMessageDoc>("contact_messages"),
     appointments: db.collection<AppointmentDoc>("appointments"),
@@ -41,6 +47,11 @@ export async function collections() {
     articleTags: db.collection<ArticleTagDoc>("article_tags"),
     notifications: db.collection<NotificationDoc>("notifications"),
   };
+}
+
+/** CVs are kept privately in GridFS, never in the public media library. */
+export async function cvBucket(): Promise<GridFSBucket> {
+  return new GridFSBucket(await getDb(), { bucketName: "cvFiles" });
 }
 
 /** GridFS keeps prescription files in the same Atlas cluster as the records. */

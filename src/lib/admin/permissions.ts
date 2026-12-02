@@ -2,6 +2,7 @@ import { ADMIN_ROLES, type AdminRole } from "@/lib/db/models";
 
 // Safe to import from client components. The API enforces these rules; the screens only hide what a role cannot do.
 
+// "careers:manage" covers job posts and applications (which include CVs).
 export const PERMISSIONS = [
   "patients:read",
   "prescriptions:read",
@@ -12,6 +13,7 @@ export const PERMISSIONS = [
   "content:manage",
   "messages:read",
   "messages:manage",
+  "careers:manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -22,9 +24,9 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
-  doctor: "Reviews prescriptions, manages content and the inbox, and manages staff accounts.",
+  doctor: "Reviews prescriptions, manages content, the inbox, job posts and applications, and manages staff accounts.",
   pharmacist: "Reviews and opens prescriptions, marks medicines as dispensed, and views the inbox and orders.",
-  staff: "Looks up patients, manages blog articles and branches, and works through the inbox.",
+  staff: "Looks up patients, manages blog articles, branches, events, job posts and applications, and works through the inbox.",
 };
 
 const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
@@ -37,6 +39,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "content:manage",
     "messages:read",
     "messages:manage",
+    "careers:manage",
   ],
   pharmacist: [
     "patients:read",
@@ -46,7 +49,7 @@ const ROLE_PERMISSIONS: Record<AdminRole, readonly Permission[]> = {
     "prescriptions:dispense",
     "messages:read",
   ],
-  staff: ["patients:read", "prescriptions:read", "content:manage", "messages:read", "messages:manage"],
+  staff: ["patients:read", "prescriptions:read", "content:manage", "messages:read", "messages:manage", "careers:manage"],
 };
 
 export function permissionsFor(role: AdminRole): Permission[] {

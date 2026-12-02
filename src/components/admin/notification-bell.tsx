@@ -7,12 +7,14 @@ import type { NotificationItem } from "@/lib/notifications/item";
 import { formatDateTime } from "./format";
 import { apiFetch } from "./api";
 
+// One icon per notification type.
 const ICONS: Record<NotificationItem["type"], string> = {
   prescription: "lucide:file-text",
   message: "lucide:mail",
   appointment: "lucide:calendar-check",
   order: "lucide:shopping-bag",
   subscriber: "lucide:mails",
+  application: "lucide:briefcase",
 };
 
 // The live feed is a separate process (npm run realtime). Override the address when it is not on this machine.

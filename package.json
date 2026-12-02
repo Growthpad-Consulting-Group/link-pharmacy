@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "realtime": "tsx realtime/server.mts",
-    "lint": "eslint"
+    "lint": "eslint",
+    "odoo:check": "node scripts/odoo-check.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",

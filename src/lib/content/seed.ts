@@ -1,10 +1,13 @@
 import "server-only";
 import { ARTICLE_CATEGORIES, ARTICLES } from "@/lib/articles";
 import { BRANCHES } from "@/lib/branches";
+import { SAMPLE_EVENTS } from "@/lib/events";
+import { SAMPLE_JOBS } from "@/lib/careers";
 import { collections } from "@/lib/db/collections";
 import { getDb, isDuplicateKeyError } from "@/lib/db/mongo";
 import { categorySlug } from "./names";
 
+// Shared by concurrent requests so seeding runs once per process.
 let seeding: Promise<void> | null = null;
 
 /**
@@ -23,6 +26,8 @@ async function seedOnce(): Promise<void> {
   // Categories were added after the first release, so they have their own flag. Existing installs get them on first run.
   await runOnce("taxonomy-seeded", seedCategories);
   await runOnce("content-seeded", seedArticlesAndBranches);
+  await runOnce("events-seeded", seedEvents);
+  await runOnce("jobs-seeded", seedJobs);
 }
 
 async function runOnce(flag: string, task: () => Promise<void>): Promise<void> {
@@ -59,6 +64,28 @@ async function seedArticlesAndBranches(): Promise<void> {
   await branches
     .insertMany(
       BRANCHES.map(({ id, ...branch }) => ({ _id: id, ...branch, createdAt: now, updatedAt: now })),
+      { ordered: false },
+    )
+    .catch(ignoreDuplicates);
+}
+
+async function seedEvents(): Promise<void> {
+  const { events } = await collections();
+  const now = new Date();
+  await events
+    .insertMany(
+      SAMPLE_EVENTS.map(({ slug, ...event }) => ({ _id: slug, ...event, published: true, createdAt: now, updatedAt: now })),
+      { ordered: false },
+    )
+    .catch(ignoreDuplicates);
+}
+
+async function seedJobs(): Promise<void> {
+  const { jobs } = await collections();
+  const now = new Date();
+  await jobs
+    .insertMany(
+      SAMPLE_JOBS.map(({ slug, ...job }) => ({ _id: slug, ...job, createdAt: now, updatedAt: now })),
       { ordered: false },
     )
     .catch(ignoreDuplicates);

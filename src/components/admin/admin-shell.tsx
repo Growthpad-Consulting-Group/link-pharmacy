@@ -10,6 +10,7 @@ import { AdminProvider, can, type AdminSession } from "./admin-context";
 import { apiFetch } from "./api";
 import { NotificationBell } from "./notification-bell";
 
+// Sidebar links. Each is shown only to roles with its permission.
 const NAV: { href: string; label: string; icon: string; permission: Permission }[] = [
   { href: "/admin/overview", label: "Overview", icon: "lucide:layout-dashboard", permission: "prescriptions:read" },
   { href: "/admin", label: "Prescriptions", icon: "lucide:clipboard-list", permission: "prescriptions:read" },
@@ -21,6 +22,9 @@ const NAV: { href: string; label: string; icon: string; permission: Permission }
   { href: "/admin/articles", label: "Health blog", icon: "lucide:newspaper", permission: "content:manage" },
   { href: "/admin/topics", label: "Categories & tags", icon: "lucide:tags", permission: "content:manage" },
   { href: "/admin/branches", label: "Branches", icon: "lucide:map-pin", permission: "content:manage" },
+  { href: "/admin/events", label: "Events", icon: "lucide:calendar-days", permission: "content:manage" },
+  { href: "/admin/careers", label: "Careers", icon: "lucide:briefcase", permission: "careers:manage" },
+  { href: "/admin/applications", label: "Applications", icon: "lucide:inbox", permission: "careers:manage" },
   { href: "/admin/staff", label: "Staff accounts", icon: "lucide:shield-check", permission: "admins:manage" },
 ];
 
