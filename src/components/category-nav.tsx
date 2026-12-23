@@ -45,17 +45,17 @@ const MENUS: NavEntry[] = [
       {
         title: "Health & Wellbeing",
         items: [
-          shopItem("Medicines & treatments", { image: "/categories/medicines.svg" }),
+          shopItem("Medicines & treatments", { category: "Medicines and treatments", image: "/categories/medicines.svg" }),
           shopItem("Vitamins & supplements", { category: "Vitamins & Supplements", image: "/categories/supplements.svg" }),
           shopItem("Fitness & Nutrition"),
-          shopItem("Home health care", { category: "Medical Devices", image: "/categories/home-care.svg" }),
+          shopItem("Home health care", { image: "/categories/home-care.svg" }),
         ],
       },
       {
         title: "Personal & Family Care",
         items: [
-          shopItem("Personal care", { category: "Personal Care", image: "/categories/personal-care.svg" }),
-          shopItem("Baby & Kids", { image: "/categories/kids.svg" }),
+          shopItem("Personal care", { image: "/categories/personal-care.svg" }),
+          shopItem("Baby & Kids", { category: "Baby & kids", image: "/categories/kids.svg" }),
           shopItem("Beauty", { image: "/categories/beauty.svg" }),
           shopItem("Sexual wellness"),
         ],
@@ -70,7 +70,7 @@ const MENUS: NavEntry[] = [
         ],
       },
     ],
-    feature: { caption: "Explore Personal care", href: shopItem("", { category: "Personal Care" }).href, image: "/categories/personal-care.svg" },
+    feature: { caption: "Explore Personal care", href: shopItem("", { category: "Personal care" }).href, image: "/categories/personal-care.svg" },
     viewAll: { label: "View all products", href: "/shop" },
   },
   { label: "Prescriptions", href: "/prescriptions" },

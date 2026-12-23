@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Icon } from "@iconify/react";
 import { useCart } from "@/context/cart-context";
 import { formatMoney } from "@/lib/format";
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "@/lib/payment-methods";
 import { ProductImage } from "./product-image";
 
 type FieldName = "name" | "email" | "phone" | "street" | "city" | "zip";
@@ -21,6 +22,19 @@ const ADDRESS_FIELDS: { name: FieldName; label: string; autoComplete: string; sp
   { name: "street", label: "Street address", autoComplete: "street-address", span: true },
   { name: "city", label: "City", autoComplete: "address-level2" },
   { name: "zip", label: "Postal code", autoComplete: "postal-code" },
+];
+
+const PAYMENT_OPTIONS: { value: PaymentMethod; description: string; icon: string }[] = [
+  {
+    value: "bank_transfer",
+    description: "Pay by direct transfer to our bank account. We will send the bank details and confirm your order once payment is received.",
+    icon: "lucide:landmark",
+  },
+  {
+    value: "pay_on_pickup",
+    description: "Pay in cash or by card when you collect your order from the branch.",
+    icon: "lucide:store",
+  },
 ];
 
 const inputClass =
@@ -43,7 +57,13 @@ export function CheckoutForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [confirmation, setConfirmation] = useState<{ reference: string; total: number; currency: string; demo: boolean } | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    reference: string;
+    total: number;
+    currency: string;
+    demo: boolean;
+    paymentMethod: PaymentMethod;
+  } | null>(null);
 
   if (!ready) return <div className="h-96 animate-pulse rounded-sm bg-slate-100" aria-hidden />;
 
@@ -62,6 +82,12 @@ export function CheckoutForm() {
           Your order reference is <span className="font-semibold text-ink">{confirmation.reference}</span>.
         </p>
         <p className="mt-1 text-muted">Total: {formatMoney(confirmation.total, confirmation.currency)}</p>
+        <p className="mt-1 text-muted">Payment: {PAYMENT_METHOD_LABELS[confirmation.paymentMethod]}</p>
+        <p className="mt-4 text-sm text-muted">
+          {confirmation.paymentMethod === "bank_transfer"
+            ? "Our team will contact you with the bank details to complete your payment."
+            : "Please bring your order reference and payment when you collect your order."}
+        </p>
         {confirmation.demo && (
           <p className="mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">Demo mode: no order was created in Odoo.</p>
         )}
@@ -96,11 +122,13 @@ export function CheckoutForm() {
     setSubmitting(true);
 
     const form = new FormData(event.currentTarget);
+    const paymentMethod = String(form.get("paymentMethod") ?? "") as PaymentMethod;
     const payload = {
       customer: Object.fromEntries(
         [...CONTACT_FIELDS, ...ADDRESS_FIELDS].map((f) => [f.name, String(form.get(f.name) ?? "")]),
       ),
       lines: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      paymentMethod,
     };
 
     try {
@@ -117,7 +145,7 @@ export function CheckoutForm() {
         return;
       }
 
-      setConfirmation(data.order);
+      setConfirmation({ ...data.order, paymentMethod });
       clear();
     } catch {
       setError("Network error. Please check your connection and try again.");
@@ -168,6 +196,33 @@ export function CheckoutForm() {
               </label>
             ))}
           </div>
+        </Section>
+
+        <Section step={3} title="Payment method">
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className="sr-only">Payment method</legend>
+            {PAYMENT_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className="flex cursor-pointer gap-3 rounded-md border border-slate-300 p-4 transition has-[:checked]:border-brand has-[:checked]:ring-2 has-[:checked]:ring-brand/40"
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={option.value}
+                  required
+                  className="mt-1 h-4 w-4 accent-ink"
+                />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Icon icon={option.icon} className="h-4 w-4" aria-hidden />
+                    {PAYMENT_METHOD_LABELS[option.value]}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted">{option.description}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
         </Section>
 
         {error && (

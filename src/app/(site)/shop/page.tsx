@@ -29,6 +29,16 @@ function parseBound(v: string | undefined): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+// Page numbers to show: first, last, and two either side of the current page, with null marking a gap.
+function pageWindow(current: number, total: number): (number | null)[] {
+  const pages: (number | null)[] = [];
+  for (let n = 1; n <= total; n++) {
+    if (n === 1 || n === total || Math.abs(n - current) <= 2) pages.push(n);
+    else if (pages.at(-1) !== null) pages.push(null);
+  }
+  return pages;
+}
+
 export default async function ShopPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const cats = toArray(params.category);
@@ -39,7 +49,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
   const q = first(params.q) ?? "";
 
   const all = await getProducts();
-  const currency = all[0]?.currency ?? "USD";
+  const currency = all[0]?.currency ?? process.env.ODOO_CURRENCY ?? "USD";
   const categories = getCategories(all);
   const brandOptions = [...new Set(all.map((p) => p.brand).filter((b): b is string => Boolean(b)))].sort();
 
@@ -215,7 +225,10 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
                   >
                     <Icon icon="lucide:chevron-left" className="h-4 w-4" aria-label="Previous page" />
                   </Link>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  {pageWindow(page, totalPages).map((n, i) =>
+                    n === null ? (
+                      <span key={`gap-${i}`} aria-hidden className="px-1 text-muted">…</span>
+                    ) : (
                     <Link
                       key={n}
                       href={pageHref(n)}
@@ -224,7 +237,8 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
                     >
                       {n}
                     </Link>
-                  ))}
+                    ),
+                  )}
                   <Link
                     href={pageHref(page + 1)}
                     aria-disabled={page === totalPages}

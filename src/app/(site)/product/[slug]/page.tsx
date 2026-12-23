@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@iconify/react";
-import { getProducts, getProductBySlug } from "@/lib/catalog";
+import { getProducts, getProductBySlug, withPhotosFirst } from "@/lib/catalog";
 import { RelatedSlider } from "@/components/related-slider";
 import { formatMoney } from "@/lib/format";
 import { AddToCart } from "@/components/add-to-cart";
@@ -22,9 +22,9 @@ export default async function ProductPage({ params }: { params: Params }) {
   if (!product) notFound();
 
   // Related products: other in-stock items from the same category.
-  const related = (await getProducts())
-    .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 12);
+  const related = withPhotosFirst(
+    (await getProducts()).filter((p) => p.category === product.category && p.id !== product.id),
+  ).slice(0, 12);
 
   return (
     <div className="space-y-16">

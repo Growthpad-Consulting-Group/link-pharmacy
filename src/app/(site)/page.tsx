@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
-import { getProducts } from "@/lib/catalog";
+import { getProducts, withPhotosFirst } from "@/lib/catalog";
 import { ProductSlider } from "@/components/product-slider";
 import { CATEGORY_TILES } from "@/lib/categories";
 import { Reveal } from "@/components/reveal";
@@ -24,7 +24,7 @@ export default async function HomePage() {
     const days = Math.round((new Date(e.date + "T00:00:00").getTime() - today) / 86_400_000);
     return { ...e, when: days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days` };
   });
-  const featured = products.filter((p) => p.stock > 0).slice(0, 4);
+  const featured = withPhotosFirst(products.filter((p) => p.stock > 0)).slice(0, 4);
 
   return (
     <div className="space-y-24">
@@ -42,7 +42,7 @@ export default async function HomePage() {
         <HeroMotion />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-32 sm:px-8">
           <div className="max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-widest text-white">Link Pharmacy</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-white">Link Healthcare</p>
           <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">
             Pharmacy care,<br/> all in one place.
           </h1>

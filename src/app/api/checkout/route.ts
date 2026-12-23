@@ -4,8 +4,10 @@ import { z } from "zod";
 import { collections } from "@/lib/db/collections";
 import { notify } from "@/lib/notifications/service";
 import { OrderError, placeOrder } from "@/lib/orders";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 const checkoutSchema = z.object({
+  paymentMethod: z.enum(PAYMENT_METHODS),
   customer: z.object({
     name: z.string().trim().min(2).max(120),
     email: z.email().max(200),
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const order = await placeOrder(parsed.data.customer, parsed.data.lines);
+    const order = await placeOrder(parsed.data.customer, parsed.data.lines, parsed.data.paymentMethod);
     // Keep a copy in our own database for the admin orders log. Odoo already has the order, so a failure here
     // must not fail the customer's checkout.
     await collections()
@@ -58,6 +60,7 @@ export async function POST(request: Request) {
           reference: order.reference,
           customer: parsed.data.customer,
           lines: parsed.data.lines,
+          paymentMethod: parsed.data.paymentMethod,
           total: order.total,
           currency: order.currency,
           demo: order.demo,

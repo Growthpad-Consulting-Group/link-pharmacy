@@ -1,5 +1,6 @@
 import type { ObjectId } from "mongodb";
 import type { ApplicationStatus, EmploymentType, JobDepartment } from "@/lib/careers";
+import type { PaymentMethod } from "@/lib/payment-methods";
 
 // Plain types shared by server code and client components. Safe to import from either side.
 
@@ -319,6 +320,7 @@ export type OrderDoc = {
   reference: string;
   customer: { name: string; email: string; phone: string; street: string; city: string; zip: string };
   lines: { productId: number; quantity: number }[];
+  paymentMethod: PaymentMethod;
   total: number;
   currency: string;
   demo: boolean;
