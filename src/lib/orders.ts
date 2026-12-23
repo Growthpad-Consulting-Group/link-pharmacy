@@ -1,7 +1,7 @@
 import "server-only";
 import { callKw, isOdooConfigured, odooConfig } from "./odoo";
-import { revalidateTag } from "next/cache";
-import { CATALOG_TAG, getProducts } from "./catalog";
+import { getProducts, invalidateCatalog } from "./catalog";
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from "./payment-methods";
 
 export type Customer = {
   name: string;
@@ -27,7 +27,11 @@ export class OrderError extends Error {}
  * Validates lines against live Odoo data (prices and stock are never trusted from the client),
  * then creates a partner and a sales order in Odoo.
  */
-export async function placeOrder(customer: Customer, lines: OrderLineInput[]): Promise<PlacedOrder> {
+export async function placeOrder(
+  customer: Customer,
+  lines: OrderLineInput[],
+  paymentMethod: PaymentMethod,
+): Promise<PlacedOrder> {
   const products = await getProducts(lines.map((l) => l.productId), { live: true });
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -70,6 +74,7 @@ export async function placeOrder(customer: Customer, lines: OrderLineInput[]): P
       {
         partner_id: partnerIds[0],
         origin: "Online storefront",
+        note: `Payment method: ${PAYMENT_METHOD_LABELS[paymentMethod]}`,
         order_line: resolved.map(({ product, quantity }) => [
           0,
           0,
@@ -84,8 +89,8 @@ export async function placeOrder(customer: Customer, lines: OrderLineInput[]): P
     await callKw("sale.order", "action_confirm", [[orderId]]);
   }
 
-  // Stock has changed (reserved on confirmation), so let the cached catalog refresh on the next visit.
-  revalidateTag(CATALOG_TAG, "max");
+  // Stock has changed (reserved on confirmation), so let the product list refresh on the next visit.
+  invalidateCatalog();
 
   const [order] = await callKw<{ name: string; amount_total: number }[]>("sale.order", "read", [
     [orderId],

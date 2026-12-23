@@ -10,12 +10,12 @@ export const metadata = { title: "About us" };
 
 // Staff cards. Set `image` to a file in /public (e.g. "/team/ceo.webp") and `profile` to the person's profile page.
 // Cards without an image show the initials as a placeholder.
-const PEOPLE: { name: string; role: string; initials: string; image?: string; profile: string }[] = [
+/* const PEOPLE: { name: string; role: string; initials: string; image?: string; profile: string }[] = [
   { name: "Full name", role: "Chief Executive Officer", initials: "CE", profile: "#our-people" },
   { name: "Full name", role: "Head of Pharmacy", initials: "HP", profile: "#our-people" },
   { name: "Full name", role: "Chief Operating Officer", initials: "OP", profile: "#our-people" },
   { name: "Full name", role: "Head of Clinic", initials: "HC", profile: "#our-people" },
-];
+]; */
 
 
 
@@ -126,7 +126,7 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section id="our-people" aria-labelledby="people-heading" className="scroll-mt-28 space-y-10">
+      {/* <section id="our-people" aria-labelledby="people-heading" className="scroll-mt-28 space-y-10">
         <div className="grid gap-6 md:grid-cols-2 md:items-end md:gap-12">
           <div>
             <p className="text-sm font-bold uppercase tracking-widest text-muted">Our people</p>
@@ -143,7 +143,7 @@ export default async function AboutPage() {
           {PEOPLE.map((p) => (
             <li key={p.role} className="flex flex-col">
               {p.image ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
+                // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.image} alt={`${p.name}, ${p.role}`} className="aspect-[4/5] w-full rounded-sm object-cover" />
               ) : (
                 <div
@@ -167,10 +167,9 @@ export default async function AboutPage() {
         </ul>
 
         <div className="flex justify-end" aria-hidden>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/solid-plus-button.svg" alt="" className="block h-auto w-16 sm:w-20 lg:w-24" />
         </div>
-      </section>
+      </section> */}
 
       <section id="departments" aria-labelledby="departments-heading" className="scroll-mt-28 space-y-10">
         <div className="grid gap-6 md:grid-cols-2 md:items-end md:gap-12">

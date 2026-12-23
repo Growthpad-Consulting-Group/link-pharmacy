@@ -5,11 +5,51 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Icon } from "@iconify/react";
 import { useCart } from "@/context/cart-context";
+import { formatMoney } from "@/lib/format";
 import { CategoryNav, SHOP_CATEGORIES } from "./category-nav";
+
+/** One product returned by /api/search (live from Odoo inventory). */
+type SearchHit = { id: number; slug: string; name: string; price: number; currency: string; stock: number; sku: string | null };
+
+const SEARCH_DEBOUNCE_MS = 250;
 
 function SearchBar() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SearchHit[] | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const ref = useRef<HTMLFormElement>(null);
+  const term = query.trim();
+
+  // Asks Odoo for matches once the visitor pauses typing. Earlier requests are aborted so stale answers never show.
+  useEffect(() => {
+    if (term.length < 2) {
+      setResults(null);
+      setSearchFailed(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal })
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`Search responded with HTTP ${res.status}`);
+          return (await res.json()) as { results: SearchHit[] };
+        })
+        .then((data) => {
+          setResults(data.results);
+          setSearchFailed(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setResults([]);
+          setSearchFailed(true);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [term]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +85,8 @@ function SearchBar() {
           name="q"
           placeholder="search products and brands"
           autoComplete="off"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/70"
@@ -61,28 +103,74 @@ function SearchBar() {
       <AnimatePresence>
         {open && (
           <motion.nav
-            aria-label="Product categories"
+            aria-label={term.length >= 2 ? "Search results" : "Product categories"}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
             className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
           >
-            <p className="px-4 py-1.5 text-sm font-bold text-ink">Browse Categories</p>
-            <ul className="grid grid-cols-2">
-              {SHOP_CATEGORIES.map((category) => (
-                <li key={category.label} className="min-w-0">
-                  <Link
-                    href={category.href}
-                    onClick={() => setOpen(false)}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm text-ink hover:bg-brand/25"
-                  >
-                    {category.label}
-                    <Icon icon="lucide:arrow-right" className="h-4 w-4 shrink-0" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            {term.length >= 2 ? (
+              <>
+                <p className="px-4 py-1.5 text-sm font-bold text-ink">Products</p>
+                {searchFailed ? (
+                  <p className="px-4 py-2.5 text-sm text-muted">Search is unavailable right now. Press Enter to try again.</p>
+                ) : results === null ? (
+                  <p className="px-4 py-2.5 text-sm text-muted">Searching…</p>
+                ) : results.length === 0 ? (
+                  <p className="px-4 py-2.5 text-sm text-muted">No products match &ldquo;{term}&rdquo;.</p>
+                ) : (
+                  <ul className="max-h-96 overflow-y-auto">
+                    {results.map((hit) => (
+                      <li key={hit.id}>
+                        <Link
+                          href={`/product/${hit.slug}`}
+                          onClick={() => setOpen(false)}
+                          className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-brand/25"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm text-ink">{hit.name}</span>
+                            {hit.sku && <span className="block text-xs text-muted">SKU {hit.sku}</span>}
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block text-sm font-semibold text-ink">{formatMoney(hit.price, hit.currency)}</span>
+                            <span className={`block text-xs ${hit.stock > 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                              {hit.stock > 0 ? `${hit.stock} in stock` : "Out of stock"}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Link
+                  href={`/shop?q=${encodeURIComponent(term)}`}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-1.5 border-t border-slate-200 px-4 py-2.5 text-sm font-semibold text-ink hover:bg-brand/25"
+                >
+                  See all results for &ldquo;{term}&rdquo;
+                  <Icon icon="lucide:arrow-right" className="h-4 w-4 shrink-0" aria-hidden />
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="px-4 py-1.5 text-sm font-bold text-ink">Browse Categories</p>
+                <ul className="grid grid-cols-2">
+                  {SHOP_CATEGORIES.map((category) => (
+                    <li key={category.label} className="min-w-0">
+                      <Link
+                        href={category.href}
+                        onClick={() => setOpen(false)}
+                        className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm text-ink hover:bg-brand/25"
+                      >
+                        {category.label}
+                        <Icon icon="lucide:arrow-right" className="h-4 w-4 shrink-0" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </motion.nav>
         )}
       </AnimatePresence>

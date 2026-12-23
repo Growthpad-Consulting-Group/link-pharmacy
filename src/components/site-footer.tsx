@@ -69,19 +69,16 @@ export function SiteFooter() {
         <div className="col-span-2 md:col-span-3 lg:col-span-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/link-logo.svg" alt="" className="h-10 w-auto" />
-          <p className="mt-4 font-bold">Link Pharmacy</p>
+          <p className="mt-4 font-bold">Link Healthcare</p>
           <p className="mt-2 text-sm text-white/70">Pharmacy shopping and clinic care.</p>
           <Link href="/customer-care" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:text-brand-hover">
             Contact customer care
             <Icon icon="lucide:arrow-right" className="h-4 w-4" aria-hidden />
           </Link>
-          {/* Placeholder profile URLs: replace with the real Link social accounts before launch. */}
           <ul className="mt-6 flex items-center gap-3">
             {[
-              { label: "Facebook", icon: "mdi:facebook", href: "https://www.facebook.com/" },
-              { label: "Instagram", icon: "mdi:instagram", href: "https://www.instagram.com/" },
-              { label: "X (Twitter)", icon: "mdi:twitter", href: "https://x.com/" },
-              { label: "LinkedIn", icon: "mdi:linkedin", href: "https://www.linkedin.com/" },
+              { label: "Facebook", icon: "mdi:facebook", href: "https://www.facebook.com/linkpharmacyzm?_rdc=1&_rdr#" },
+              { label: "Instagram", icon: "mdi:instagram", href: "https://www.instagram.com/link.zambia/" },
             ].map((s) => (
               <li key={s.label}>
                 <a

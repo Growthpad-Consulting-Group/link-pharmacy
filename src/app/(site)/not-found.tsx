@@ -4,7 +4,7 @@ import { Mascot } from "@/components/mascot";
 export default function NotFound() {
   return (
     <div className="flex flex-col items-center gap-5 py-16 text-center">
-      <Mascot size="sm" message="Moyo could not find that page." />
+      <Mascot size="sm" src="/mascot/mascot-with-pillow.webp" message="Moyo could not find that page." />
       <p className="text-sm font-semibold uppercase tracking-widest text-ink">404</p>
       <h1 className="text-3xl font-bold">We couldn&apos;t find that page</h1>
       <p className="max-w-md text-muted">The link may be broken or the page may have moved. Try the shop or contact customer care.</p>

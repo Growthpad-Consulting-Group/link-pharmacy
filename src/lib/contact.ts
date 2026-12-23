@@ -1,8 +1,8 @@
-// Shared contact details. Replace these placeholders with your real details before launch.
+// Shared contact details.
 export const CONTACT = {
-  phone: "+00 000 000 000",
-  whatsapp: "+00 000 000 000",
-  email: "hello@example.com",
-  hours: "Mon to Sat, 8:00 to 20:00",
-  address: "Street address, City",
+  phone: "+260976255556",
+  whatsapp: "+260976255556",
+  email: "customercare@linkpharmacy.co.zm",
+  hours: "Mon to Fri 9am to 7pm, Sat 9am to 5pm, Sun & public holidays 9am to 7pm, closed Christmas Day",
+  address: "Zambia",
 };
